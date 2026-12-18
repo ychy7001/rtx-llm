@@ -1,12 +1,17 @@
 import argparse
 import copy
+import contextlib
+import io
 import json
+import os
+import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 import engine_compare as bench
 
@@ -16,12 +21,14 @@ class Stub(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        self.server.auth.append((self.path, self.headers.get("Authorization")))
         if self.path == "/forbidden":
             self.server.redirected = True
         self.send_response(404)
         self.end_headers()
 
     def do_POST(self):
+        self.server.auth.append((self.path, self.headers.get("Authorization")))
         raw = self.rfile.read(int(self.headers["content-length"]))
         body = json.loads(raw)
         if body["model"] == "redirect":
@@ -55,6 +62,7 @@ class Tests(unittest.TestCase):
     def setUpClass(cls):
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Stub)
         cls.server.redirected = False
+        cls.server.auth = []
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
         cls.url = "http://127.0.0.1:" + str(cls.server.server_port)
@@ -74,6 +82,65 @@ class Tests(unittest.TestCase):
         for grid in ("0:0", "1:33", "1:2,2", "-1:4", "65537:2"):
             with self.assertRaises(argparse.ArgumentTypeError):
                 bench.grid_of(grid)
+
+    def test_lab_key_transport_only(self):
+        with TemporaryDirectory() as tmp:
+            key = Path(tmp) / "fixture-private-key"
+            value = secrets.token_hex(32)
+            key.touch(mode=0o600)
+            key.write_text(value + "\n")
+            logs = io.StringIO()
+            results = []
+            with contextlib.redirect_stdout(logs), contextlib.redirect_stderr(logs):
+                for label, flags in (("plain", []), ("protected", ["--key-file", str(key)])):
+                    self.server.auth.clear()
+                    dest = Path(tmp) / (label + ".json")
+                    self.assertEqual(bench.main([self.url, "ok", str(dest), "--grid", "0:1", "--rounds", "1",
+                                                 "--warmup", *flags]), 0)
+                    self.assertEqual({p for p, _ in self.server.auth}, {"/v1/chat/completions", "/metrics"})
+                    expected = "Bearer " + value if flags else None
+                    self.assertTrue(all(auth == expected for _, auth in self.server.auth))
+                    results.append(json.loads(dest.read_text()))
+            self.assertEqual(results[0]["options"], results[1]["options"])
+            comparison = bench.compare(*results)
+            self.assertTrue(comparison["cells"][0]["all_complete"])
+            captured = logs.getvalue() + json.dumps([results, comparison])
+            self.assertFalse(any(secret in captured for secret in (value, key.name, "Authorization")))
+            self.server.auth.clear()
+
+    def test_reject_bad_lab_key_before_requests(self):
+        with TemporaryDirectory() as tmp:
+            key = Path(tmp) / "private-synthetic-fixture"
+            dest = Path(tmp) / "unused.json"
+            self.server.auth.clear()
+
+            def reject(path):
+                logs = io.StringIO()
+                with contextlib.redirect_stderr(logs), contextlib.redirect_stdout(logs):
+                    with self.assertRaises(SystemExit) as err:
+                        bench.main([self.url, "ok", str(dest), "--key-file", str(path)])
+                self.assertEqual(err.exception.code, 2)
+                self.assertNotIn(path.name, logs.getvalue())
+                self.assertFalse(dest.exists())
+                self.assertFalse(self.server.auth)
+
+            reject(key)
+            reject(Path(tmp))
+            key.touch(mode=0o600)
+            for raw in (b"", b"A" * 15, b"A" * 257, b"A" * 4096, b"A" * 16 + b"\r\n",
+                        b"A" * 16 + b"\ninvalid", b"A" * 16 + b" ", b"A" * 16 + b"\x00"):
+                key.write_bytes(raw)
+                reject(key)
+            key.write_bytes(b"A" * 256 + b"\n")
+            self.assertTrue(bench.lab_headers(key))
+            link = Path(tmp) / "fixture-link"
+            link.symlink_to(key)
+            reject(link)
+            with patch.object(bench.os, "geteuid", return_value=os.geteuid() + 1):
+                reject(key)
+            for mode in (0o400, 0o640, 0o644, 0o700):
+                key.chmod(mode)
+                reject(key)
 
     def read(self, mode):
         return bench.request(self.server.server_port, mode, "test-only", {"timeout_s": 5, "body": {"max_tokens": 8}})

@@ -9,8 +9,10 @@ import hashlib
 import http.client
 import json
 import math
+import os
 from pathlib import Path
 import re
+import stat
 import sys
 import threading
 import time
@@ -28,6 +30,28 @@ def port_of(url):
     if not match or int(match[1]) > 65535:
         raise argparse.ArgumentTypeError("expected http://127.0.0.1:PORT")
     return int(match[1])
+
+
+def lab_headers(path):
+    """Accept only a private, bounded lab token. Keep it out of benchmark metadata."""
+    if path is None:
+        return {}
+    try:
+        # Validate the open descriptor, not a possibly replaced directory entry.
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_NOCTTY)
+        try:
+            info = os.fstat(fd)
+            if (not stat.S_ISREG(info.st_mode) or stat.S_IMODE(info.st_mode) != 0o600
+                    or info.st_uid != os.geteuid() or not 16 <= info.st_size <= 257):
+                raise ValueError()
+            token = os.read(fd, 258)
+            if len(token) != info.st_size or not re.fullmatch(rb"[A-Za-z0-9._~-]{16,256}\n?", token):
+                raise ValueError()
+        finally:
+            os.close(fd)
+    except (OSError, ValueError):
+        raise ValueError("invalid --key-file: expected an owned 0600 regular file with a lab token") from None
+    return {"Authorization": "Bearer " + token.decode("ascii").removesuffix("\n")}
 
 
 def grid_of(text):
@@ -57,7 +81,7 @@ def prompt(corpus, size, concurrency, i, seed, shared):
     return f"[{prefix[:16]}]\n" + " ".join(source) + f"\n[{key[16:32]}] {task}"
 
 
-def request(port, model, text, options):
+def request(port, model, text, options, headers=None):
     payload = {"model": model, "messages": [{"role": "user", "content": text}], **options["body"]}
     body = json.dumps(payload).encode()
     start = time.monotonic()
@@ -109,7 +133,8 @@ def request(port, model, text, options):
     try:
         # Literal loopback only. HTTPConnection neither reads proxy env nor follows redirects.
         with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=options["timeout_s"])) as client:
-            client.request("POST", "/v1/chat/completions", body, {"Content-Type": "application/json"})
+            client.request("POST", "/v1/chat/completions", body,
+                           {"Content-Type": "application/json", **(headers or {})})
             with client.getresponse() as response:
                 result["http"] = response.status
                 result["status"] = read_stream(response) if response.status == 200 else "http_error"
@@ -148,10 +173,10 @@ def parse_metrics(text, model):
     return values
 
 
-def snapshot(port, model):
+def snapshot(port, model, headers=None):
     try:
         with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=1)) as client:
-            client.request("GET", "/metrics")
+            client.request("GET", "/metrics", headers=headers or {})
             with client.getresponse() as response:
                 if response.status != 200:
                     return {}
@@ -210,30 +235,30 @@ def stats(rows, wall):
     return summary
 
 
-def measure(port, model, options, concurrency, prompts):
-    frames = [snapshot(port, model)]
+def measure(port, model, options, concurrency, prompts, headers=None):
+    frames = [snapshot(port, model, headers)]
     stop = threading.Event()
 
     def observe():
         while not stop.wait(.25):
-            frames.append(snapshot(port, model))
+            frames.append(snapshot(port, model, headers))
 
     watcher = threading.Thread(target=observe)
     watcher.start()
     try:
         with ThreadPoolExecutor(max_workers=concurrency) as pool:
             start = time.monotonic()
-            rows = list(pool.map(lambda p: request(port, model, p, options), prompts))
+            rows = list(pool.map(lambda p: request(port, model, p, options, headers), prompts))
             wall = time.monotonic() - start
     finally:
         stop.set()
         watcher.join()
-    frames.append(snapshot(port, model))
+    frames.append(snapshot(port, model, headers))
     return {"summary": stats(rows, wall), "metrics": summarize_metrics(frames),
             "scrapes": len(frames), "requests": rows}
 
 
-def benchmark(args):
+def benchmark(args, headers=None):
     corpus = [json.loads(line)["prompt"] for line in CORPUS.read_text(encoding="utf-8").splitlines() if line.strip()]
     body = {"stream": True, "stream_options": {"include_usage": True},
             "temperature": 0, "max_tokens": args.max_tokens}
@@ -246,14 +271,14 @@ def benchmark(args):
                "warmup": args.warmup}
     result = {"schema": SCHEMA, "label": args.label, "model": args.model, "options": options, "cells": []}
     if args.warmup:
-        warmup = request(args.port, args.model, "Warm up: count from 1 to 100.", options)
+        warmup = request(args.port, args.model, "Warm up: count from 1 to 100.", options, headers)
         result["warmup"] = warmup
         if warmup["status"] != "ok":
             print("warmup failed:", warmup["status"], file=sys.stderr)
             return result
     for size, c in args.grid:
         prompts = [prompt(corpus, size, c, i, args.seed, args.shared) for i in range(c * args.rounds)]
-        cell = measure(args.port, args.model, options, c, prompts)
+        cell = measure(args.port, args.model, options, c, prompts, headers)
         cell.update({"context_words": size, "concurrency": c})
         result["cells"].append(cell)
         print(f"{args.label}: words={size} c={c} statuses={cell['summary']['statuses']}", flush=True)
@@ -308,6 +333,8 @@ def main(argv):
         parser.add_argument("--ignore-eos", action="store_true")
         parser.add_argument("--shared", action="store_true")
         parser.add_argument("--warmup", action="store_true")
+        parser.add_argument("--key-file", metavar="FILE",
+                            help="optional owned 0600 lab token for loopback chat and metrics (16-256 ASCII characters)")
         args = parser.parse_args(argv)
         if not (1 <= args.rounds <= 50 and 1 <= args.max_tokens <= 4096 and 1 <= args.timeout <= 600):
             parser.error("invalid rounds [1,50], max_tokens [1,4096] or timeout [1,600]")
@@ -319,7 +346,11 @@ def main(argv):
             parser.error("use a public label")
         if args.output.exists():
             parser.error("output exists; choose a fresh file")
-        result = benchmark(args)
+        try:
+            headers = lab_headers(args.key_file)
+        except ValueError as exc:
+            parser.error(str(exc))
+        result = benchmark(args, headers)
         complete = bool(result["cells"]) and all(c["summary"]["completed"] == len(c["requests"]) for c in result["cells"])
     with args.output.open("x", encoding="utf-8") as fh:
         json.dump(result, fh, allow_nan=False, ensure_ascii=False, indent=2)
