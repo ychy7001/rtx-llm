@@ -61,6 +61,7 @@
 | [scripts/](scripts/) | `deploy_llm.sh` 重建后端；`suite.sh`/`bench.sh` 压测套件（基于 `vllm bench serve`）；`experiments.sh` 批量参数实验；`finalize.sh`/`failsafe.sh` 定稿与超时回滚；`sampler.sh` GPU 与指标采样；`summarize.py` 汇总表格；`deploy_exp.sh`/`guard_single_backend.sh` 单副本实验容器与自动恢复；`exp_prefill.sh` prefill 场景；`prefill_probe.py` 纯 prefill 探针 |
 | [experiments/](experiments/) | 参数实验列表 |
 | [data/](data/) | 压测用合成提示词（非业务数据） |
+| [本机引擎对照](docs/engine-compare.md) | `engine_compare.py` 固定语料、分级并发、长输入、SSE 延迟与 KV 指标；仅读取本机回环服务 |
 | [results/](results/) | 原始结果 JSON、GPU/指标采样 |
 | [docs/](docs/) | 实验记录与计划 |
 
