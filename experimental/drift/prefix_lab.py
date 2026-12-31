@@ -65,6 +65,13 @@ class PrefixCheck:
             self.slots[rid] = (mode, slot, start + n)
             yield mode, slot, start, left, n
 
+    def selected(self, batch, positions):
+        """Translate prompt-relative positions, skipping decode and padding."""
+        for mode, slot, start, left, n in self.slices(batch):
+            for pos in positions:
+                if start <= pos < start + n:
+                    yield mode, slot, pos, left + pos - start
+
     def compare(self, state, event):
         batch = state.input_batch
         if not batch.has_prefill:

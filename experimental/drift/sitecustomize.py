@@ -6,6 +6,7 @@ import sys
 
 
 class Watch:
+    model = "vllm.models.qwen4_exp.nvidia.model"
     merge = "vllm.third_party.flash_linear_attention.ops.solve_tril"
     runner = "vllm.v1.worker.gpu.model_runner"
     sampler = "vllm.v1.worker.gpu.sample.sampler"
@@ -33,7 +34,11 @@ class Watch:
             ):
                 raise ImportError("unrecognized engine source")
             original(module)
-            if name in cls.gdn:
+            if name == cls.model:
+                from layer_lab import decoder
+
+                decoder(module.Qwen4ExpDecoderLayer)
+            elif name in cls.gdn:
                 from gdn_lab import observe
 
                 observe(module, cls.gdn[name], cls.pins)
@@ -53,6 +58,10 @@ class Watch:
                         from gdn_lab import event
 
                         install(module.GPUModelRunner, event, digest)
+                    if os.environ.get("RTX_LAB_LAYERS") == "1":
+                        from layer_lab import runner
+
+                        runner(module.GPUModelRunner)
 
         spec.loader.exec_module = execute
         return spec
@@ -65,6 +74,10 @@ if os.listdir("/sys/class/net") == ["lo"]:
         from gdn_lab import KERNELS, OPS
 
         Watch.gdn = {OPS + op: op for op in KERNELS}
+        if os.environ.get("RTX_LAB_LAYERS") == "1":
+            Watch.hashes[Watch.model] = (
+                "27b1c08e0a6785705568de35259e514885377420081763c0f78f9190f3ccb408"
+            )
         Watch.hashes.update(
             {
                 OPS + op: checksum
@@ -85,6 +98,11 @@ if os.listdir("/sys/class/net") == ["lo"]:
             raise SystemExit("invalid GDN configuration") from None
         if not isinstance(Watch.pins, dict) or Watch.pins.keys() - KERNELS.keys():
             raise SystemExit("invalid GDN configuration")
+        if (
+            os.environ.get("RTX_LAB_KEYED") == "1"
+            and Watch.pins.keys() != KERNELS.keys()
+        ):
+            raise SystemExit("missing keyed kernel configuration")
         sys.meta_path.insert(0, Watch)
     elif os.environ.get("RTX_LAB_WARPS") in ("2", "4"):
         sys.meta_path.insert(0, Watch)

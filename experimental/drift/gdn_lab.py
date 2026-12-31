@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 from functools import wraps
 from pathlib import Path
 
@@ -34,9 +35,44 @@ def event(**row):
         f.write(json.dumps(row, separators=(",", ":")) + "\n")
 
 
+def fingerprint(key):
+    return hashlib.sha256(json.dumps(key, default=str).encode()).hexdigest()
+
+
+def keyed_replay(tuner, choices):
+    """Replace only the pinned Triton version's first cache lookup, never benchmark."""
+    if (
+        not tuner.cache_results
+        or tuner.cache
+        or hasattr(tuner, "best_config")
+        or not choices
+    ):
+        raise ValueError("replay requires a fresh cache-enabled autotuner")
+
+    def lookup(key, configs, bench_fn):
+        expected = choices.get(fingerprint(key))
+        candidates = [c for c in configs if config(c) == expected]
+        if len(candidates) != 1 or candidates[0].pre_hook is not None:
+            raise ValueError("unknown tuning key or unavailable candidate")
+        tuner.cache[key] = candidates[0]
+        tuner.configs_timings = {}
+        return True
+
+    tuner.check_disk_cache = lookup
+
+
 def observe(module, name, pins):
     tuner = getattr(module, KERNELS[name]).fn
-    if name in pins:
+    if os.environ.get("RTX_LAB_KEYED") == "1":
+        import triton.runtime.autotuner as triton_tuner
+
+        if (
+            hashlib.sha256(Path(triton_tuner.__file__).read_bytes()).hexdigest()
+            != "119055c98dfef66a1ae8a72e4bdf44185993ee24902ced5086caa7f9de9cef16"
+        ):
+            raise ImportError("unexpected Triton cache API")
+        keyed_replay(tuner, pins[name])
+    elif name in pins:
         choose(tuner, pins[name])
     run = tuner.run
     seen = set()
@@ -49,12 +85,12 @@ def observe(module, name, pins):
         for key, c in entries:
             mark = (key, id(c))
             if mark not in seen:
-                fingerprint = (
-                    hashlib.sha256(json.dumps(key, default=str).encode()).hexdigest()
-                    if key is not None
-                    else None
+                event(
+                    kind="choice",
+                    op=name,
+                    key=fingerprint(key) if key is not None else None,
+                    **config(c),
                 )
-                event(kind="choice", op=name, key=fingerprint, **config(c))
                 seen.add(mark)
         return result
 

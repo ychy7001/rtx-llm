@@ -10,7 +10,7 @@ else:
     from gdn_lab import KERNELS
 
 
-def profile(events):
+def profile(events, *, keyed=False):
     pins = {}
     for row in events:
         if row["kind"] != "choice":
@@ -27,6 +27,19 @@ def profile(events):
             for v in (conf["warps"], conf["stages"], *tiles.values())
         ):
             raise ValueError("invalid kernel parameter")
+        if keyed:
+            key = row["key"]
+            if (
+                not isinstance(key, str)
+                or len(key) != 64
+                or set(key) - set("0123456789abcdef")
+            ):
+                raise ValueError("missing or malformed tuning key")
+            group = pins.setdefault(name, {})
+            if key in group and group[key] != conf:
+                raise ValueError("conflicting choices for one tuning key")
+            group[key] = conf
+            continue
         if name in pins and pins[name] != conf:
             raise ValueError(
                 f"{name}: distinct choices, cannot replay as one static configuration"
@@ -40,9 +53,12 @@ def profile(events):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("events", type=Path)
+    parser.add_argument(
+        "--keyed", action="store_true", help="retain every Triton key for replay"
+    )
     args = parser.parse_args()
     with args.events.open() as stream:
-        pins = profile(json.loads(line) for line in stream)
+        pins = profile((json.loads(line) for line in stream), keyed=args.keyed)
     print(json.dumps(pins, sort_keys=True, separators=(",", ":")))
 
 

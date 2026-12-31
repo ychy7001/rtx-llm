@@ -49,3 +49,22 @@ class PrefixTests(unittest.TestCase):
             list(self.guard.slices(batch))
         self.guard.reset()
         self.assertFalse(self.guard.slots)
+
+    def test_mixed_tail(self):
+        self.guard.slots = {"prompt": ("compare", 3, 6560)}
+        self.guard.length = 6746
+        batch = NS(
+            req_ids=["decode", "prompt"],
+            num_draft_tokens=0,
+            is_prefilling_np=[False, True],
+            num_scheduled_tokens=[1, 186],
+            num_computed_prefill_tokens_np=[6746, 6560],
+            prefill_len_np=[6746, 6746],
+            query_start_loc_np=[0, 1, 187],
+            num_tokens=187,
+            num_tokens_after_padding=192,
+        )
+        self.assertEqual(
+            list(self.guard.selected(batch, [6559, 6560, 6745])),
+            [("compare", 3, 6560, 1), ("compare", 3, 6745, 186)],
+        )
