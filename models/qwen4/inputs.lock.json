@@ -1,0 +1,209 @@
+{
+  "source": "5db33c8ecd7c6ff2efb3dda5b63a89371582ce49",
+  "imageId": "cdc7632a9991bb9a7e0ac4f4b67cb7fe9fa203ffc00b12f759bf191a8b177fd4",
+  "image": "ghcr.io/syv-ai/hyperqwen-qwen4@sha256:39635f6a368618829558b80c41bba615a93c91d370485ffc3560e7ae6ce05d48",
+  "model": "syvai/Qwen4-35B-A3B-HyperQwen",
+  "modelscopeRevision": "46b30c1cb69ae2f4d79e4bfcf036a242352c1ee9",
+  "revision": "945a4c20f0fb1aeb0bf1be1557318544d7946e82",
+  "files": [
+    {
+      "name": ".gitattributes",
+      "bytes": 1652,
+      "gitBlob": "b9a58ff0332de6f9023648f2cd86918f40bea70c"
+    },
+    {
+      "name": "README-tokenizer.md",
+      "bytes": 6270,
+      "gitBlob": "982d2fbc67a7410dcfd089c09558a32d96582603"
+    },
+    {
+      "name": "README.RadixArk-NVFP4.md",
+      "bytes": 6679,
+      "gitBlob": "7fb5a656e80195dca7fe243b8b69328a6e2f875f"
+    },
+    {
+      "name": "README.md",
+      "bytes": 3784,
+      "gitBlob": "2a32726102be4c1c9449461ab99f98f69637c4ab"
+    },
+    {
+      "name": "config.json",
+      "bytes": 55994,
+      "gitBlob": "45a21e8b6b778d614a1998191cb5e2fce6bde281"
+    },
+    {
+      "name": "configuration.json",
+      "bytes": 29,
+      "gitBlob": "d2e70990713c4a50ee19edb60b99d85c658bea95"
+    },
+    {
+      "name": "encoding_qwen4.py",
+      "bytes": 31642,
+      "gitBlob": "df7a87896cd56027341f80f6fd6791907112ce3a"
+    },
+    {
+      "name": "generation_config.json",
+      "bytes": 201,
+      "gitBlob": "8fd7f7dbbded6006f8dd45e83fca0bafe48f4a04"
+    },
+    {
+      "name": "hf_quant_config.json",
+      "bytes": 52161,
+      "gitBlob": "aade52077411a74df617917c617ddf5976d41047"
+    },
+    {
+      "name": "model-00001-of-00011.safetensors",
+      "bytes": 40,
+      "sha256": "60d95b10b6e140a9626a7058d5038528f2ff80148dc4569b881db56052046509"
+    },
+    {
+      "name": "model-00002-of-00011.safetensors",
+      "bytes": 40,
+      "sha256": "60d95b10b6e140a9626a7058d5038528f2ff80148dc4569b881db56052046509"
+    },
+    {
+      "name": "model-00003-of-00011.safetensors",
+      "bytes": 40,
+      "sha256": "60d95b10b6e140a9626a7058d5038528f2ff80148dc4569b881db56052046509"
+    },
+    {
+      "name": "model-00004-of-00011.safetensors",
+      "bytes": 40,
+      "sha256": "60d95b10b6e140a9626a7058d5038528f2ff80148dc4569b881db56052046509"
+    },
+    {
+      "name": "model-00005-of-00011.safetensors",
+      "bytes": 40,
+      "sha256": "60d95b10b6e140a9626a7058d5038528f2ff80148dc4569b881db56052046509"
+    },
+    {
+      "name": "model-00006-of-00011.safetensors",
+      "bytes": 3148215592,
+      "sha256": "11a95d655d60a269702e1d187c52fbb476d449f52549c7a7a7dbd7f3168548bb"
+    },
+    {
+      "name": "model-00007-of-00011.safetensors",
+      "bytes": 4688320496,
+      "sha256": "f4d3443b1b37f0b5744439e05b7ae95d4462bff2fea919d1db35f3cc1178d79e"
+    },
+    {
+      "name": "model-00008-of-00011.safetensors",
+      "bytes": 4663267536,
+      "sha256": "13a37583952122d5b325ce08c943ac64f7c65722f6910c9ef0b15a7f6311db87"
+    },
+    {
+      "name": "model-00009-of-00011.safetensors",
+      "bytes": 4663251664,
+      "sha256": "5162f465a5df7128bec6ad804a7cbf246da75d00d4b644f602375c908a641f13"
+    },
+    {
+      "name": "model-00010-of-00011.safetensors",
+      "bytes": 4033307728,
+      "sha256": "ecbfd4883c95547f327cc3f3907f99a1697521dba149c677dc6bd7cf6ffcb635"
+    },
+    {
+      "name": "model-00011-of-00011.safetensors",
+      "bytes": 462780056,
+      "sha256": "101792494c50d326cfdecc737dc3cb6d3406098c59ecb6d612d695b0c028a36c"
+    },
+    {
+      "name": "model.safetensors.index.json",
+      "bytes": 13485698,
+      "sha256": "6db4880403d30ab3a857d86e19420c6753b7590d17dc558dc3a4d2f1e8e3f42b"
+    },
+    {
+      "name": "ple-ngram.safetensors",
+      "bytes": 20480479784,
+      "sha256": "950e10b051eb369109162411c0c74c9c8338d515fdcdd42a57009ffc357937e3"
+    },
+    {
+      "name": "preprocessor_config.json",
+      "bytes": 476,
+      "gitBlob": "5193406987c561d139035b002868f738fa857545"
+    },
+    {
+      "name": "processing_qwen4.py",
+      "bytes": 31336,
+      "gitBlob": "19d817396734e30033ec18022359490cedc1b7bb"
+    },
+    {
+      "name": "processor_config.json",
+      "bytes": 132,
+      "gitBlob": "dc4d03544015ebe91c93fe9c47d093045e9e6fa5"
+    },
+    {
+      "name": "qwen4_detector.py",
+      "bytes": 7781,
+      "gitBlob": "d8513248d12ac2913c5acd0a9f47e6dd1de9b3fe"
+    },
+    {
+      "name": "test_compat_tool_order.py",
+      "bytes": 10286,
+      "gitBlob": "344570a319564e65ba9ca3a5dc14899cc720fb5b"
+    },
+    {
+      "name": "test_tokenization_qwen4.py",
+      "bytes": 4003,
+      "gitBlob": "bbd552a400c70c6d2d183ca8ba1f8901f80e3f13"
+    },
+    {
+      "name": "tiktoken.model",
+      "bytes": 4827458,
+      "sha256": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315"
+    },
+    {
+      "name": "tokenization_qwen4.py",
+      "bytes": 14370,
+      "gitBlob": "3cc289a02df14f1a4e6a750fe9c316c344ca549c"
+    },
+    {
+      "name": "tokenizer-compat/chat_template.jinja",
+      "bytes": 11373,
+      "gitBlob": "88f39cd165a94be57def01c19148034e52f628f5"
+    },
+    {
+      "name": "tokenizer-compat/merges.txt",
+      "bytes": 3600846,
+      "gitBlob": "082fa0b34cdf962184f3a67d538477c5dc2ee7d8"
+    },
+    {
+      "name": "tokenizer-compat/tokenizer.json",
+      "bytes": 13305274,
+      "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+    },
+    {
+      "name": "tokenizer-compat/tokenizer_config.json",
+      "bytes": 8313,
+      "gitBlob": "febd3b60a4eaffda45d81d8b1f645be1446bd5f9"
+    },
+    {
+      "name": "tokenizer-compat/vocab.json",
+      "bytes": 6970804,
+      "gitBlob": "c36b3f76fb349636411f482a284d25df1bf7fdd1"
+    },
+    {
+      "name": "tokenizer_config.json",
+      "bytes": 7334,
+      "gitBlob": "2b41c8b4e2d42db09607c728785cb5e2bb47b60a"
+    },
+    {
+      "name": "video_preprocessor_config.json",
+      "bytes": 471,
+      "gitBlob": "99c30fc9460d75518770fbbb0f3804d77f671896"
+    },
+    {
+      "name": "w4_gptq.safetensors",
+      "bytes": 1069563048,
+      "sha256": "e1d80d2cea51bc1cc629223886cc80539a7b2528cd5daeb1e5253ef4cf7de87a"
+    }
+  ],
+  "vision": {
+    "repo": "RadixArk/Qwen4-35B-A3B-NVFP4",
+    "modelscopeRevision": "bccb3d957c23761ea00833b7c3912af3de71a805",
+    "revision": "b5e5f103d0413640b83981af5b9cb932fd0e6d53",
+    "file": "model-00006-of-00011.safetensors",
+    "first": 1578371276,
+    "last": 2471513771,
+    "sha256": "47f867f2a556848a53dac895e3cb0ca065992c02367a0f52393f63b064d652de"
+  }
+}

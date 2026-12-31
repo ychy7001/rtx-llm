@@ -1,0 +1,5 @@
+FROM ghcr.io/syv-ai/hyperqwen-qwen4@sha256:39635f6a368618829558b80c41bba615a93c91d370485ffc3560e7ae6ce05d48
+COPY flush.patch /tmp/flush.patch
+RUN cd /app/venv/lib/python3.12/site-packages/vllm/parser/engine && \
+    echo 'd00ee309da0a49b243a06b820a59725426abd65dd48b08a4a19afef339f14354  parser_engine.py' | sha256sum -c - && \
+    patch --batch --fuzz=0 -p0 -i /tmp/flush.patch

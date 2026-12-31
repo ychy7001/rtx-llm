@@ -1,0 +1,69 @@
+--- qwen4_engine_tool_parser.py
++++ qwen4_engine_tool_parser.py
+@@ -7,2 +7,3 @@
+ class Qwen4EngineToolParser(Qwen4ParserToolAdapter):  # type: ignore[valid-type, misc]
+     structural_tag_model = "qwen_3_coder"
++    bind_tool_markers = True
+--- abstract_tool_parser.py
++++ abstract_tool_parser.py
+@@ -60,4 +60,5 @@
+     # their parsed tool-call syntax matches a builtin xgrammar format.
+     structural_tag_model: str | None = None
++    bind_tool_markers: bool = False
+     # Strict level applied when the operator leaves ``--tool-strict-level``
+     # unset. Operator flags override it, and
+--- abstract_tool_parser.py
++++ abstract_tool_parser.py
+@@ -193,4 +193,5 @@
+         return get_model_structural_tag(
+             model=self.structural_tag_model,
++            marker_tokenizer=self.model_tokenizer if self.bind_tool_markers else None,
+             tools=request.tools,
+             tool_choice=request.tool_choice,
+--- structural_tag_registry.py
++++ structural_tag_registry.py
+@@ -206,4 +206,5 @@
+     token_suffix: str = "",
+     strict_level: ToolStrictLevel = ToolStrictLevel.AUTO,
++    marker_tokenizer: Any | None = None,
+ ) -> StructuralTag | None:
+     """Build a structural tag with xgrammar's builtin model templates."""
+--- structural_tag_registry.py
++++ structural_tag_registry.py
+@@ -246,6 +246,35 @@
+-    return get_xgrammar_model_structural_tag(
++    tag = get_xgrammar_model_structural_tag(
+         model=model,
+         tools=dumped_tools,
+         tool_choice=dumped_tool_choice,
+         reasoning=reasoning,
++        token_markers=marker_tokenizer is not None,
+     )
++    if marker_tokenizer is not None:
++        _resolve_qwen4_markers(tag.format, marker_tokenizer)
++    return tag
++
++
++def _resolve_qwen4_markers(fmt: BaseModel, tokenizer: Any) -> None:
++    # vLLM validates the grammar before xgrammar has a TokenizerInfo.
++    # Resolve only typed grammar markers, never strings inside user schemas.
++    ids = {}
++    for marker in ("<think>", "</think>", "<tool_call>", "</tool_call>"):
++        encoded = tokenizer.encode(marker, add_special_tokens=False)
++        if len(encoded) != 1 or tokenizer.decode(encoded) != marker:
++            raise ValueError(f"Missing dedicated Qwen4 control token: {marker}")
++        ids[marker] = encoded[0]
++
++    def visit(node: BaseModel) -> None:
++        if isinstance(node, TokenFormat):
++            node.token = ids[node.token]
++        if isinstance(node, TokenTriggeredTagsFormat):
++            node.trigger_tokens = [ids[t] for t in node.trigger_tokens]
++            node.exclude_tokens = [ids[t] for t in node.exclude_tokens]
++        for name in type(node).model_fields:
++            value = getattr(node, name)
++            for item in value if isinstance(value, list) else (value,):
++                if isinstance(item, BaseModel):
++                    visit(item)
++
++    visit(fmt)

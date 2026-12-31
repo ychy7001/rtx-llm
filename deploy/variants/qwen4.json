@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "default_variant": null,
+  "variants": {
+    "qwen4-hq-5db33c8": {
+      "status": "baseline",
+      "lock": "models/qwen4/inputs.lock.json",
+      "assembly": "models/qwen4/assembly.json",
+      "patch_order": "upstreams/hyperqwen-qwen4.txt",
+      "manifest": "deploy/manifests/qwen4.json",
+      "profiles": [
+        "deploy/profiles/rtx3090-long.json",
+        "deploy/profiles/rtx3090-concurrent.json"
+      ],
+      "sha256": {
+        "models/qwen4/inputs.lock.json": "d2a675ca827c090a09750a78004b3aa6f14f79c5547c4d46a60e1326fa0d7b36",
+        "models/qwen4/assembly.json": "2cb0cf6a0cf419a172e37fc951466866ce94823c84b5395f8d12283787ab8e81",
+        "deploy/manifests/qwen4.json": "0845c01797c15f5f68a76944a9b804cea41b1ab528cc2ffd36d4723dc31bc111",
+        "upstreams/hyperqwen-qwen4.txt": "633990cb3117357a1aaf9c4b25d8307170f5242c4e8cb263751caae842b813b4",
+        "deploy/profiles/rtx3090-long.json": "652f23d84f3ecc4c6002761e8c1a453ebea7312b99ad61a8498ade4d54e0f92a",
+        "deploy/profiles/rtx3090-concurrent.json": "785c08e5a9b7d6a87365e4cb632d2dc013f34972ca35c51a0c082001c1afb198"
+      }
+    }
+  }
+}

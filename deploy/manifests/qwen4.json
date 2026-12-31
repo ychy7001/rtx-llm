@@ -1,0 +1,36 @@
+{
+  "platform": "linux/amd64",
+  "image": "ghcr.io/syv-ai/hyperqwen-qwen4@sha256:39635f6a368618829558b80c41bba615a93c91d370485ffc3560e7ae6ce05d48",
+  "source": "5db33c8ecd7c6ff2efb3dda5b63a89371582ce49",
+  "model": "syvai/Qwen4-35B-A3B-HyperQwen",
+  "revision": "945a4c20f0fb1aeb0bf1be1557318544d7946e82",
+  "quantization": "modelopt_mixed",
+  "vllm": "0.35.0rc1.dev241+g3a3294feb",
+  "xgrammar": "0.2.9.dev25+gfa893f0cc.d20261214",
+  "command": [
+    "serve"
+  ],
+  "read_only_mounts": {
+    "text": "/models/text",
+    "vision": "/models/vision"
+  },
+  "env": {
+    "MODEL": "/models/vision",
+    "VISION": "1",
+    "MODE": "conc",
+    "LOW_RAM": "1",
+    "TOOLS": "1",
+    "WARMUP": "1",
+    "HQ_LM_SCREEN": "0"
+  },
+  "parsers": {
+    "reasoning": "qwen4",
+    "tools": "qwen4",
+    "strict": "parameter"
+  },
+  "native_efforts": [
+    "low",
+    "high",
+    "xhigh"
+  ]
+}

@@ -1,0 +1,11 @@
+--- parser_engine.py
++++ parser_engine.py
+@@ -865,4 +865,8 @@
+         content = delta.content if delta else None
++        if self._deferred_content:
++            flushed = self._events_to_delta([], finished=True)
++            if flushed and flushed.content:
++                content = ((content or "") + flushed.content) or None
+         if content:
+             content = self._strip_content_whitespace(
+                 content, tool_call_info.tools_called
