@@ -6,6 +6,8 @@ This repository tracks reproducible NVIDIA consumer GPU inference baselines, pat
 
 ## Qwen4 on RTX 3090 24 GiB
 
+The [source replay guide](docs/engine-replay.md) and [SM86 patch inventory](reports/qwen4-sm86-map.md) cover the vLLM package, not an independently qualified image.
+
 The [registry](deploy/variants/qwen4.json) records HyperQwen Qwen4-35B-A3B as a **baseline**, not a qualified release. There is currently no default. Both profiles share the same pinned image, model and vision assembly.
 
 | Profile | Context limit | Sequences | Shared KV bytes |

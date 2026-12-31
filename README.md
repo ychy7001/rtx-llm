@@ -6,6 +6,8 @@
 
 ## 交付状态
 
+[引擎源码重放](docs/engine-replay.md) · [Qwen4 SM86 补丁测绘](reports/qwen4-sm86-map.md)。独立重放范围为 vLLM 包，尚未替换基础镜像。
+
 [Qwen4-35B-A3B / HyperQwen](deploy/variants/qwen4.json) 已登记为 **baseline**，尚无通过正式验收的默认版本。两套 RTX 3090 24 GiB 配置使用同一镜像和权重，槽位共享 KV，不能按每槽满窗计算容量。
 
 |配置|上下文上限|槽位|共享 KV 字节|
