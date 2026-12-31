@@ -47,6 +47,12 @@ class Watch:
                     from gdn_lab import batches
 
                     batches(module.GPUModelRunner)
+                    if os.environ.get("RTX_LAB_PREFIX") == "1":
+                        from prefix_lab import install
+                        from rtx_drift import digest
+                        from gdn_lab import event
+
+                        install(module.GPUModelRunner, event, digest)
 
         spec.loader.exec_module = execute
         return spec
