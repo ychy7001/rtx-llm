@@ -42,6 +42,10 @@ class Watch:
                     from ba_lab import install
 
                     install(module.Qwen4ExpDecoderLayer, os.environ["RTX_LAB_BA"])
+                    if os.environ.get("RTX_LAB_FLOW") == "1":
+                        import flow_lab
+
+                        flow_lab.decoder(module.Qwen4ExpDecoderLayer)
             elif name in cls.gdn:
                 from gdn_lab import observe
 
@@ -66,12 +70,20 @@ class Watch:
                         from layer_lab import runner
 
                         runner(module.GPUModelRunner)
+                        if os.environ.get("RTX_LAB_FLOW") == "1":
+                            import flow_lab
+
+                            flow_lab.runner(module.GPUModelRunner)
 
         spec.loader.exec_module = execute
         return spec
 
 
 Watch.gdn = {}
+if "RTX_LAB_FLOW" in os.environ and (
+    os.environ["RTX_LAB_FLOW"] != "1" or "RTX_LAB_BA" not in os.environ
+):
+    raise SystemExit("flow experiment requires isolated BA comparison")
 if "RTX_LAB_BA" in os.environ and not (
     os.listdir("/sys/class/net") == ["lo"]
     and os.environ.get("RTX_LAB_GDN") == "1"
