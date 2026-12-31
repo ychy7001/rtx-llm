@@ -38,6 +38,10 @@ class Watch:
                 from layer_lab import decoder
 
                 decoder(module.Qwen4ExpDecoderLayer)
+                if "RTX_LAB_BA" in os.environ:
+                    from ba_lab import install
+
+                    install(module.Qwen4ExpDecoderLayer, os.environ["RTX_LAB_BA"])
             elif name in cls.gdn:
                 from gdn_lab import observe
 
@@ -68,6 +72,14 @@ class Watch:
 
 
 Watch.gdn = {}
+if "RTX_LAB_BA" in os.environ and not (
+    os.listdir("/sys/class/net") == ["lo"]
+    and os.environ.get("RTX_LAB_GDN") == "1"
+    and os.environ.get("RTX_LAB_LAYERS") == "1"
+    and os.environ.get("RTX_LAB_KEYED") == "1"
+    and os.environ["RTX_LAB_BA"] in ("base", "fixed")
+):
+    raise SystemExit("BA experiment requires isolated keyed layer comparison")
 if os.listdir("/sys/class/net") == ["lo"]:
     if os.environ.get("RTX_LAB_GDN") == "1":
         import json
