@@ -1,4 +1,4 @@
-# Consumer GPU LLM Serving
+# RTX-LLM
 
 [English](README.en.md) · [交付与复现](docs/delivery.md) · [Agent 回归](docs/agent.md) · [性能对照](docs/engine-compare.md)
 
@@ -6,7 +6,7 @@
 
 ## 交付状态
 
-[引擎源码重放](docs/engine-replay.md) · [Qwen4 SM86 补丁测绘](reports/qwen4-sm86-map.md)。独立重放范围为 vLLM 包，尚未替换基础镜像。
+[候选镜像构建](docs/rc0.md) · [引擎源码重放](docs/engine-replay.md) · [Qwen4 SM86 补丁测绘](reports/qwen4-sm86-map.md)。0.1.0-rc0 为隔离研究候选，不是默认交付版本。
 
 [Qwen4-35B-A3B / HyperQwen](deploy/variants/qwen4.json) 已登记为 **baseline**，尚无通过正式验收的默认版本。两套 RTX 3090 24 GiB 配置使用同一镜像和权重，槽位共享 KV，不能按每槽满窗计算容量。
 

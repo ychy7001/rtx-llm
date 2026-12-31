@@ -1,0 +1,45 @@
+FROM ghcr.io/astral-sh/uv@sha256:49fe3c925d4b7a84ba2ef19883307bba2bbcf929a22040afb46f2dd092d13aeb AS uv
+FROM docker.io/nvidia/cuda@sha256:97d085a7423ee18ec483a2878b9be2c976dc4ba908aef96518beb00e1899dcc4 AS base
+ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1
+RUN --mount=type=bind,source=debs,target=/debs \
+    --mount=type=bind,source=debs.sha256,target=/debs.sha256 \
+    cd /debs && sha256sum --strict -c /debs.sha256 && \
+    test "$(ls -1 *.deb | wc -l)" = "$(wc -l < /debs.sha256)" && \
+    cd / && apt-get install -y --no-install-recommends /debs/*.deb
+COPY --from=uv /uv /usr/local/bin/uv
+
+FROM base AS grammar
+RUN --mount=type=bind,source=.,target=/inputs \
+    uv --offline venv --python /usr/bin/python3.12 /build && \
+    uv --offline pip install --python /build/bin/python --no-deps --no-index \
+        --find-links=/inputs/wheelhouse --require-hashes -r /inputs/build.lock
+COPY src /src
+ENV PATH=/build/bin:$PATH CMAKE_BUILD_PARALLEL_LEVEL=3
+# The archive has no .git. Use the reference SCM label after verifying its source and patches.
+RUN SETUPTOOLS_SCM_PRETEND_VERSION_FOR_XGRAMMAR=0.2.9.dev25+gfa893f0cc.d20261214 \
+    python -m pip wheel --no-index --no-build-isolation --no-deps -w /dist /src && \
+    sha256sum /dist/*.whl
+
+FROM base
+LABEL org.opencontainers.image.title="RTX-LLM Qwen4 research" \
+      org.opencontainers.image.version="0.1.0-rc0"
+WORKDIR /app
+ENV PATH=/app/venv/bin:$PATH VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1
+RUN --mount=type=bind,from=grammar,source=/dist,target=/dist \
+    --mount=type=bind,source=.,target=/inputs \
+    python3.12 -c 'import hashlib,json,sys; p=json.load(open("/inputs/qwen4-replay.lock.json")); sys.exit(hashlib.file_digest(open("/inputs/"+p["wheel"],"rb"),"sha256").hexdigest()!=p["wheel_sha256"])' && \
+    uv --offline venv --python /usr/bin/python3.12 /app/venv && \
+    uv --offline --no-cache pip install --python /app/venv/bin/python --no-deps --no-index \
+        --find-links=/inputs/wheelhouse --require-hashes -r /inputs/runtime.lock && \
+    uv --offline --no-cache pip install --python /app/venv/bin/python --no-deps --no-index \
+        /inputs/vllm-*.whl /dist/xgrammar-*.whl && \
+    cp -a /inputs/patched/vllm/. /app/venv/lib/python3.12/site-packages/vllm/
+COPY app/ /app/
+RUN --mount=type=bind,source=.,target=/inputs \
+    OMP_NUM_THREADS=1 HF_HUB_OFFLINE=1 PYTHONDONTWRITEBYTECODE=1 bash /inputs/smoke.sh
+RUN mkdir -p /cache /models && chmod 1777 /cache
+ENV HOME=/cache
+VOLUME ["/cache", "/models"]
+EXPOSE 8000
+ENTRYPOINT ["bash", "qwen4/docker-entrypoint.sh"]
+CMD ["serve"]

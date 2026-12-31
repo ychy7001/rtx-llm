@@ -21,7 +21,9 @@ python3 -B tools/replay_qwen4.py "$HQ" "$WHEEL" --xgrammar "$XG" --probe-omissio
 3. 检查 104 个最终文件。完整 wheel 模式合并其余文件并按上游算法生成 stamp，检查整包路径与内容。--stage 仅输出 vllm/ 而非安装环境；失败目录不得使用，也不允许就地覆盖。参考摘要在隔离容器内用同一个 vllm_tree.py 对 /app/venv/lib/python3.12/site-packages/vllm 计算。保留第三方版权；未分发修改后源码、二进制或模型。
 4. 可选 --xgrammar 仅重放 cpp/json_schema_converter.cc 和 python/xgrammar/builtin_structural_tag.py 两个文件。编译还需要上游相同提交的子模块（cpptrace、dlpack、googletest）、编译器和构建依赖。TVM FFI 参考版本 0.1.11。旧版本上游文档可能与固定提交的 .gitmodules 不同。
 
-## 等价构建的下一道门
+## 从重放到镜像
+
+[0.1.0-rc0 离线构建](rc0.md)把上述输入扩展为独立候选，保留原重放工具作为单独的源码检查入口。
 
 [依赖快照](../upstreams/qwen4-environment.json)记录参考环境的 204 个 Python 包版本和部分系统包，不能作为直接安装清单。新的构建必须固定 CUDA 13.0.3 Ubuntu 24.04 基础镜像与 uv 0.13.9 的平台 digest，保存 apt 和 wheel 的来源与校验和，补齐 xgrammar 子模块与构建环境。不要依赖浮动解析或隐式降级。
 
