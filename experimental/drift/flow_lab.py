@@ -36,12 +36,17 @@ class Flow:
         self.clear()
 
     def clear(self):
+        # Captured graphs retain self.graph addresses across reference sessions.
         self.refs = {}
         self.states = {}
         self.previous = {}
+        self._reset_step()
+
+    def _reset_step(self):
         self.parts = []
         self.chunk = {}
         self.path = None
+        self.initial = self.final = self.readback = None
 
     def stage(self, name, x):
         # Same destination address for every captured graph, sampled before reuse.
@@ -57,9 +62,7 @@ class Flow:
         target[: len(x)].copy_(x)
 
     def prepare(self, batch, guard):
-        self.parts = []
-        self.chunk = {}
-        self.path = None
+        self._reset_step()
         if guard.slots and batch.has_prefill:
             self.parts = list(guard.slices(batch))
             if batch.num_tokens_after_padding <= 16:
@@ -143,9 +146,7 @@ class Flow:
             )
             if start + n == length:
                 self.previous.pop(slot)
-        self.parts = []
-        self.chunk = {}
-        self.initial = self.final = self.readback = None
+        self._reset_step()
 
 
 flow = Flow()

@@ -8,6 +8,8 @@ This repository tracks reproducible NVIDIA consumer GPU inference baselines, pat
 
 The [0.1.0-rc0 build](docs/rc0.md) uses the [source replay](docs/engine-replay.md) and [SM86 patches](reports/qwen4-sm86-map.md). It is a research candidate, not a qualified release.
 
+See the [SM86 research review](reports/qwen4-sm86-drift.md) and [isolated experiment protocol](experimental/drift/README.md). The diagnostic hooks are not part of the default build.
+
 The [registry](deploy/variants/qwen4.json) records HyperQwen Qwen4-35B-A3B as a **baseline**, not a qualified release. There is currently no default. Both profiles share the same pinned image, model and vision assembly.
 
 | Profile | Context limit | Sequences | Shared KV bytes |

@@ -8,6 +8,8 @@
 
 [候选镜像构建](docs/rc0.md) · [引擎源码重放](docs/engine-replay.md) · [Qwen4 SM86 补丁测绘](reports/qwen4-sm86-map.md)。0.1.0-rc0 为隔离研究候选，不是默认交付版本。
 
+[SM86 研究进度与待验证问题](reports/qwen4-sm86-drift.md) · [隔离实验协议](experimental/drift/README.md)。研究工具不参与默认构建。
+
 [Qwen4-35B-A3B / HyperQwen](deploy/variants/qwen4.json) 已登记为 **baseline**，尚无通过正式验收的默认版本。两套 RTX 3090 24 GiB 配置使用同一镜像和权重，槽位共享 KV，不能按每槽满窗计算容量。
 
 |配置|上下文上限|槽位|共享 KV 字节|

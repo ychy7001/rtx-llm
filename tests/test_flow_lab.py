@@ -1,9 +1,28 @@
 import unittest
+from types import SimpleNamespace
 
-from experimental.drift.flow_lab import layout, summary
+from experimental.drift.flow_lab import Flow, layout, summary
 
 
 class FlowTests(unittest.TestCase):
+    def test_step_and_reference_lifetimes(self):
+        flow = Flow()
+        graph_buffer = flow.graph["input"] = object()
+        flow.refs["input"] = object()
+        flow.previous[0] = (422, object())
+        flow.states[422] = object()
+        flow.initial = flow.final = flow.readback = object()
+        flow.chunk["q"] = object()
+        flow.prepare(None, SimpleNamespace(slots={}))
+        self.assertFalse(flow.chunk)
+        self.assertEqual((flow.initial, flow.final, flow.readback), (None, None, None))
+        self.assertIn("input", flow.refs)
+        self.assertIn(0, flow.previous)
+        self.assertIn(422, flow.states)
+        flow.clear()
+        self.assertFalse(flow.refs or flow.states or flow.previous)
+        self.assertIs(flow.graph["input"], graph_buffer)
+
     def test_decode_prefix_removed_once(self):
         layout(
             [("compare", 2, 0, 0, 422), ("compare", 1, 6144, 422, 602)], [0, 422, 1024]
