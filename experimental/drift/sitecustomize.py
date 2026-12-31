@@ -33,18 +33,52 @@ class Watch:
             ):
                 raise ImportError("unrecognized engine source")
             original(module)
-            if name == cls.merge:
+            if name in cls.gdn:
+                from gdn_lab import observe
+
+                observe(module, cls.gdn[name], cls.pins)
+            elif name == cls.merge:
                 pin(module, int(os.environ["RTX_LAB_WARPS"]))
             elif name == cls.runner:
                 if module.Sampler is not sys.modules[cls.sampler].Sampler:
                     raise ImportError("unexpected sampler")
                 wire(module.GPUModelRunner, module.Sampler)
+                if cls.gdn:
+                    from gdn_lab import batches
+
+                    batches(module.GPUModelRunner)
 
         spec.loader.exec_module = execute
         return spec
 
 
-if os.environ.get("RTX_LAB_WARPS") in ("2", "4") and os.listdir("/sys/class/net") == [
-    "lo"
-]:
-    sys.meta_path.insert(0, Watch)
+Watch.gdn = {}
+if os.listdir("/sys/class/net") == ["lo"]:
+    if os.environ.get("RTX_LAB_GDN") == "1":
+        import json
+        from gdn_lab import KERNELS, OPS
+
+        Watch.gdn = {OPS + op: op for op in KERNELS}
+        Watch.hashes.update(
+            {
+                OPS + op: checksum
+                for op, checksum in {
+                    "cumsum": "00112b60f4e51ae1f8ee6aa4ce4b3f31fabfad6900e5381c2e205bf69702cb4d",
+                    "chunk_o": "9b8476c16ac6fff9f0a99cac01e540f893bb1cc6cfa48347182386e399ab2133",
+                    "chunk_scaled_dot_kkt": "7c6adf5354b568b359726441b2846aa84484e1b2f59c052bd3932ddbd31d7fab",
+                    "wy_fast": "e2becd3f207282e75f63a3fb3c69e2c865dfa66c35aa5c23997392bdaa97fc61",
+                    "chunk_delta_h": "a481a3184955abbb5abacd88307fc7664e77f6816119aa8a2e14555b9f8df3bb",
+                }.items()
+            }
+        )
+        if "RTX_LAB_WARPS" in os.environ:
+            raise SystemExit("choose only one drift experiment")
+        try:
+            Watch.pins = json.loads(os.environ.get("RTX_LAB_PINS", "{}"))
+        except json.JSONDecodeError:
+            raise SystemExit("invalid GDN configuration") from None
+        if not isinstance(Watch.pins, dict) or Watch.pins.keys() - KERNELS.keys():
+            raise SystemExit("invalid GDN configuration")
+        sys.meta_path.insert(0, Watch)
+    elif os.environ.get("RTX_LAB_WARPS") in ("2", "4"):
+        sys.meta_path.insert(0, Watch)
